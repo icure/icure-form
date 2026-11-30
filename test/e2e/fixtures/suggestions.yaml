@@ -24,3 +24,9 @@ sections:
         type: text-field
         span: 12
         schema: styled-text-with-codes
+      - field: Report
+        type: text-field
+        span: 24
+        schema: text-document
+        suggestions: true
+        links: true

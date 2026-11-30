@@ -27,6 +27,8 @@ export const fixtureTrees: Record<string, () => Suggestion[]> = {
 		// No `en` key at all: only the wildcard, which must serve every language.
 		node('E', 'Echo', undefined, { label: { '*': 'Echo' } }),
 	],
+	// A keyword whose insertion spans several lines, as a host's text templates do.
+	multiline: () => [node('M', 'Protocol', undefined, { insertion: { en: 'Line one\nLine two\nLine three' } })],
 	// Sixty flat rows with long labels: the palette must cap its height and ellipse the rows.
 	wide: () =>
 		Array.from({ length: 60 }, (_, i) => node(`W${i}`, `Wide ${i} — a deliberately long suggestion label that keeps going well past the width of any reasonable field so the row has to be ellipsed`)),

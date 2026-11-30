@@ -1,4 +1,4 @@
-import { Node as ProsemirrorNode } from 'prosemirror-model'
+import { Fragment, Mark, Node as ProsemirrorNode, Schema } from 'prosemirror-model'
 import { defaultMarkdownSerializer, MarkdownSerializerState } from 'prosemirror-markdown'
 import { Code } from '../model'
 
@@ -43,4 +43,20 @@ export const codesFromLinks = (doc: ProsemirrorNode | undefined): Code[] => {
 		})
 	})
 	return Array.from(codes.values())
+}
+
+/**
+ * The nodes an inserted string becomes. A bare `\n` inside a text node displays as a line break in the editor but is a
+ * markdown soft break once stored, so it reads back as a space after the field blurs. Line breaks therefore become
+ * `hard_break` nodes (what Shift-Enter inserts, stored as a backslash-newline); schemas without one get a space, so what is shown
+ * before the blur is what comes back after it.
+ */
+export const insertionFragment = (pms: Schema, insertion: string, marks: readonly Mark[] = []): Fragment => {
+	const br = pms.nodes['hard_break']
+	const lines = insertion.split(/\r\n|\r|\n/)
+	if (!br) {
+		const joined = lines.filter((line) => line).join(' ')
+		return joined ? Fragment.from(pms.text(joined, marks)) : Fragment.empty
+	}
+	return Fragment.fromArray(lines.flatMap((line, idx) => [...(idx > 0 ? [br.create()] : []), ...(line ? [pms.text(line, marks)] : [])]))
 }

@@ -32,7 +32,7 @@ import { generateLabels } from '../common/utils'
 import baseCss from '../common/styles/style.scss'
 
 import { extractSingleValue, extractValues } from '../icure-form/fields/utils'
-import { preprocessEmptyNodes, SpacePreservingMarkdownParser } from '../../utils/markdown'
+import { markLineEndWhitespace, preprocessEmptyNodes, SpacePreservingMarkdownParser } from '../../utils/markdown'
 import { measureOnFocusHandler, measureTransactionMapper } from './schema/measure-schema'
 import { anyDateToDate } from '../../utils/dates'
 import { extractDatePrimitive, extractDateTimePrimitive, extractTimePrimitive, isInvalidDateTimeInput } from './primitive-extractors'
@@ -915,7 +915,7 @@ export class IcureTextField extends Field {
 
 	private makeSerializer(schemaName: string, pms: Schema) {
 		if (schemaName === 'text-document') {
-			return { serialize: (content: ProsemirrorNode) => defaultMarkdownSerializer.serialize(preprocessEmptyNodes(content, pms)) }
+			return { serialize: (content: ProsemirrorNode) => defaultMarkdownSerializer.serialize(markLineEndWhitespace(preprocessEmptyNodes(content, pms), pms)) }
 		}
 		// Paragraph-topped schemas that carry marks: store them as inline markdown, which is what the parser reads back.
 		// Plain textBetween dropped styling and links at every save, so an inserted suggestion lost its link on blur.

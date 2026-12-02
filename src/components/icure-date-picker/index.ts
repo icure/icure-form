@@ -8,10 +8,9 @@ import { toResolvedDate } from '@icure/motss-app-datepicker/dist/helpers/to-reso
 import { Field } from '../common'
 import { datePicto } from '../common/styles/paths'
 import { extractSingleValue } from '../icure-form/fields/utils'
-import { format } from 'date-fns'
 // @ts-ignore
 import baseCss from '../common/styles/style.scss'
-import { anyDateToDate } from '../../utils/dates'
+import { formatFuzzyDate } from '../../utils/dates'
 import { icureFormLogging } from '../../index'
 import { FieldMetadata } from '../model'
 
@@ -55,8 +54,7 @@ export class IcureDatePickerField extends Field {
 		if (versions) {
 			const valueForLanguage = this.contentForLanguage(versions[0]?.value)
 			if (valueForLanguage && (valueForLanguage.type === 'timestamp' || valueForLanguage.type === 'datetime') && valueForLanguage.value) {
-				const date = anyDateToDate(valueForLanguage.value)
-				return date ? format(date, 'dd/MM/yyyy') : ''
+				return formatFuzzyDate(valueForLanguage.value)
 			}
 		}
 		return undefined

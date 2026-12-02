@@ -21,7 +21,6 @@ import { hasMark } from './prosemirror-utils'
 import { maskPlugin } from './plugin/mask-plugin'
 import { hasContentClassPlugin } from './plugin/has-content-class-plugin'
 import { regexpPlugin } from './plugin/regexp-plugin'
-import { format } from 'date-fns'
 import { Field } from '../common'
 import { Code, FieldMetadata, FieldValue, IcureTextFieldSchema, PrimitiveType, pteq, StringType } from '../model'
 import { Suggestion, Version } from '../../generic'
@@ -34,7 +33,7 @@ import baseCss from '../common/styles/style.scss'
 import { extractSingleValue, extractValues } from '../icure-form/fields/utils'
 import { markLineEndWhitespace, preprocessEmptyNodes, SpacePreservingMarkdownParser } from '../../utils/markdown'
 import { measureOnFocusHandler, measureTransactionMapper } from './schema/measure-schema'
-import { anyDateToDate } from '../../utils/dates'
+import { formatFuzzyDate, formatFuzzyTime, sameFuzzyDate } from '../../utils/dates'
 import { extractDatePrimitive, extractDateTimePrimitive, extractTimePrimitive, isInvalidDateTimeInput } from './primitive-extractors'
 import { icureFormLogging } from '../../index'
 import { resetPicto } from '../common/styles/paths'
@@ -235,8 +234,8 @@ export class IcureTextField extends Field {
 			}
 			applyNext(0)
 		} else {
-			const [valueId] = extractSingleValue(this.valueProvider?.())
-			const value = this.primitiveTypeExtractor?.(tr.doc)
+			const [valueId, versions] = extractSingleValue(this.valueProvider?.())
+			const value = keepStoredFormOfSameDate(this.primitiveTypeExtractor?.(tr.doc), this.contentForLanguage(versions?.[0]?.value))
 			const invalid = this.updateInvalidValueState(tr.doc, value)
 			// Invalid date/time input has no value to persist, but we must NOT clear the
 			// stored value either: clearing rebuilds the editor from the (empty) stored
@@ -758,17 +757,10 @@ export class IcureTextField extends Field {
 			: schemaName === 'date'
 			? {
 					parse: (value: PrimitiveType) => {
-						if (value?.type === 'datetime') {
-							// The `date` mask is `dd/MM/yyyy`, so we must format the
-							// stored fuzzy date in local time and in that display order.
-							// Using `toISOString()` (UTC, `yyyy-MM-dd`) both shifts the
-							// day across timezones and scrambles digits through the mask.
-							const d = anyDateToDate(value.value)
-							const dateString = d ? format(d, 'dd/MM/yyyy') : ''
-							return pms.node('paragraph', {}, [pms.node('date', {}, value ? [pms.text(dateString)] : [])])
-						} else if (value?.type === 'timestamp') {
-							const dateString = format(new Date(value.value), 'dd/MM/yyyy')
-							return pms.node('paragraph', {}, [pms.node('date', {}, value ? [pms.text(dateString)] : [])])
+						if (value?.type === 'datetime' || value?.type === 'timestamp') {
+							// Both hold a fuzzy date (or, for a timestamp, possibly epoch milliseconds), shown in the
+							// `dd/MM/yyyy` order of the mask; a Partial date shows its unknown parts as dashes.
+							return pms.node('paragraph', {}, [pms.node('date', {}, [pms.text(formatFuzzyDate(value.value) || ' ')])])
 						}
 						return undefined
 					},
@@ -840,13 +832,9 @@ export class IcureTextField extends Field {
 						if (value.type !== 'datetime') {
 							return undefined
 						}
-						// Mirror the extractor: format the stored fuzzy datetime in
-						// local time with the field masks (`dd/MM/yyyy`, `HH:mm:ss`).
-						// `toISOString()` would emit UTC `yyyy-MM-ddTHH:mm` — wrong order
-						// for the date mask and shifted by the timezone offset.
-						const d = anyDateToDate(value.value)
-						const date = d ? format(d, 'dd/MM/yyyy') : ''
-						const time = d ? format(d, 'HH:mm:ss') : ''
+						// Mirror the extractor: the field masks (`dd/MM/yyyy`, `HH:mm:ss`), in local time.
+						const date = formatFuzzyDate(value.value)
+						const time = formatFuzzyTime(value.value)
 
 						return pms.node('paragraph', {}, [
 							pms.node('date', {}, date && date.length ? [pms.text(date)] : [pms.text(' ')]),
@@ -1037,3 +1025,10 @@ export class MetadataButtonBarWrapper extends LitElement {
 		.translationProvider="${parent.translationProvider}" style="white-space: nowrap; padding-top: 1px" " />`
 	}
 }
+
+/**
+ * The stored value when the field reads back the same date in another form: a Partial date stored as `2024` displays
+ * as `--/--/2024`, which reads back as `20240000`. Saving that would add a version on a mere focus and blur.
+ */
+const keepStoredFormOfSameDate = (read: PrimitiveType | undefined, stored: PrimitiveType | undefined): PrimitiveType | undefined =>
+	read?.type === 'datetime' && stored?.type === 'datetime' && read.value !== stored.value && sameFuzzyDate(read.value, stored.value) ? stored : read

@@ -1,24 +1,28 @@
 import { format, isValid, parse } from 'date-fns'
 import { PrimitiveType } from '../model'
+import { parseFuzzyDate } from '../../utils/dates'
 
 /**
- * Convert a `dd/MM/yyyy` text into a `datetime` primitive.
- *
- * Returns `undefined` for empty or unparseable input. `parse` yields an
- * Invalid Date when the text is not a valid date, and `format` throws
- * `RangeError: Invalid time value` on such a value, so we guard with
- * `isValid` before formatting.
+ * Convert a `dd/MM/yyyy` text into a `datetime` primitive holding a `yyyyMMdd`
+ * value, where a zero day or month marks a Partial date. Returns `undefined`
+ * for empty, unfinished or impossible input.
  */
 export const extractDatePrimitive = (text: string | undefined): PrimitiveType | undefined => {
-	if (!text) return undefined
-	const parsed = parse(text, 'dd/MM/yyyy', new Date())
-	return isValid(parsed) ? { type: 'datetime', value: parseInt(format(parsed, 'yyyyMMdd')) } : undefined
+	// An unknown day, or an unknown day and month, is left as dashes: `--/03/2024`, `--/--/2024` (a Partial date, stored
+	// as `20240300`, `20240000`). A day without a month is not a date.
+	const match = /^(\d\d|--)\/(\d\d|--)\/(\d{4})$/.exec(text ?? '')
+	if (!match) return undefined
+	const [, day, month, year] = match
+	if (month === '--' && day !== '--') return undefined
+	const value = parseInt(year) * 10000 + (month === '--' ? 0 : parseInt(month)) * 100 + (day === '--' ? 0 : parseInt(day))
+	return parseFuzzyDate(value) ? { type: 'datetime', value } : undefined
 }
 
 /**
  * Convert a `HH:mm:ss` text into a `datetime` primitive holding a `HHmmss`
  * value. Placeholder text (starting with `--:`) and unparseable input yield
- * `undefined`. See {@link extractDatePrimitive} for the `isValid` rationale.
+ * `undefined`. `parse` yields an Invalid Date for impossible input and `format`
+ * throws on one, hence the `isValid` guard.
  */
 export const extractTimePrimitive = (text: string | undefined): PrimitiveType | undefined => {
 	if (!text || text.startsWith('--:')) return undefined
@@ -28,14 +32,16 @@ export const extractTimePrimitive = (text: string | undefined): PrimitiveType | 
 
 /**
  * Convert a `dd/MM/yyyy` date text and a `HH:mm:ss` time text into a `datetime`
- * primitive holding a `yyyyMMddHHmmss` value. Missing parts or unparseable
- * input yield `undefined`. See {@link extractDatePrimitive} for the `isValid`
- * rationale.
+ * primitive holding a `yyyyMMddHHmmss` value. The date is read as by
+ * {@link extractDatePrimitive}, so it may be a Partial date; the time must be
+ * complete. Missing parts or unparseable input yield `undefined`.
  */
 export const extractDateTimePrimitive = (dateText: string | undefined, timeText: string | undefined): PrimitiveType | undefined => {
-	if (!dateText || !timeText) return undefined
-	const parsed = parse(dateText + ' ' + timeText, 'dd/MM/yyyy HH:mm:ss', new Date())
-	return isValid(parsed) ? { type: 'datetime', value: parseInt(format(parsed, 'yyyyMMddHHmmss')) } : undefined
+	const date = extractDatePrimitive(dateText)
+	const time = /^(\d\d):(\d\d):(\d\d)$/.exec(timeText ?? '')
+	if (!date || !time) return undefined
+	const value = (date.value as number) * 1000000 + parseInt(time[1]) * 10000 + parseInt(time[2]) * 100 + parseInt(time[3])
+	return parseFuzzyDate(value) ? { type: 'datetime', value } : undefined
 }
 
 export type DateTimeSchemaName = 'date' | 'time' | 'date-time'

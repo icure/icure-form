@@ -4,7 +4,7 @@ import { FieldMetadata, FieldValue } from '../model'
 import { Suggestion, Version } from '../../generic'
 import { calendarPatientPicto, i18nPicto, ownerPicto, resetPicto, searchPicto, versionPicto } from './styles/paths'
 import { format } from 'date-fns'
-import { anyDateToDate } from '../../utils/dates'
+import { formatFuzzyDateIso } from '../../utils/dates'
 import { toResolvedDate } from '@icure/motss-app-datepicker/dist/helpers/to-resolved-date.js'
 import { CustomEventDetail } from '@icure/motss-app-datepicker/dist/typings.js'
 import { MAX_DATE } from '@icure/motss-app-datepicker/dist/constants.js'
@@ -135,7 +135,7 @@ export class MetadataButtonBar extends LitElement {
 						aria-label="${this.t('Value date')}"
 						aria-haspopup="dialog"
 						aria-expanded="${this.displayValueDateMenu}"
-						data-content="${this.metadata?.valueDate ? format(anyDateToDate(this.metadata.valueDate)!, 'yyyy-MM-dd HH:mm:ss').replace(/ 00:00:00$/, '') : ''}"
+						data-content="${formatFuzzyDateIso(this.metadata?.valueDate)}"
 						class="btn date ${forcedByValueDate ? 'forced' : ''}"
 						@click="${() => this.toggleValueDateMenu()}"
 					>

@@ -1,5 +1,5 @@
 import { PrimitiveType } from '../components/model'
-import { anyDateToDate } from './dates'
+import { anyDateToDate, formatFuzzyDate, parseFuzzyDate } from './dates'
 
 export const normalizeUnit = (value: number, unit?: string): number => {
 	if (!unit) {
@@ -54,9 +54,13 @@ export const parsePrimitive = (value: PrimitiveType, toString = false, language?
 		case 'measure':
 			return value.value || value.value === 0 ? (toString ? `${value.value} ${value.unit ?? ''}` : normalizeUnit(+value.value, value.unit)) : undefined
 		case 'datetime':
-			return toString ? anyDateToDate(value.value)?.toLocaleString() : anyDateToDate(value.value)
-		case 'timestamp':
-			return toString ? anyDateToDate(value.value)?.toLocaleString() : anyDateToDate(value.value)
+		case 'timestamp': {
+			// As a Date, a Partial date is the first day of its period; as text it keeps its unknown parts unknown
+			// (`--/03/2024`) rather than passing for the 1st of the month.
+			if (!toString) return anyDateToDate(value.value)
+			const fuzzy = parseFuzzyDate(value.value)
+			return fuzzy && fuzzy.day === undefined ? formatFuzzyDate(value.value) : anyDateToDate(value.value)?.toLocaleString()
+		}
 		case 'number':
 			return toString ? (+value.value).toString() : +value.value
 		case 'boolean':

@@ -1262,7 +1262,7 @@ Checkboxes and buttons sit at the bottom of their cell, to line up with input bo
 
 Four new demo forms compute cardiovascular and fracture risk scores: SCORE2 (`15-score2.yaml`), Framingham (`16-framingham.yaml`), AGLA (`17-agla.yaml`) and FRAX (`18-frax.yaml`).
 
-## [MISSING] 3.11.0 (2026-11-21)
+## 3.11.0 (2026-11-21)
 <!-- tag: 3.11.0 | target: 74a26799f739f42a01e5a95fd961edf566fffb32 | prerelease: false -->
 
 ### The condensed renderer: a read-only review as text

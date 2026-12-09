@@ -8,13 +8,35 @@ Only terms meaningful to domain experts (clinicians, form authors, integrators) 
 
 **Form** — A YAML/JSON definition of an Electronic Health Record questionnaire. Composed of Sections, Groups, Subforms, and Fields. Authored once, rendered by any of the available renderers.
 
+**Questionnaire** — A FHIR Questionnaire resource (R4, R5 or R6, with the SDC extensions) used as an alternative source format for a Form, besides YAML/JSON. It is converted into a Form when loaded and is never rendered directly: whatever the conversion cannot express is not available to the clinician or the patient. Answers are stored exactly as for any other Form, not as a QuestionnaireResponse. The Questionnaire stays the authoritative definition: the Form derived from it is regenerated when the Questionnaire changes or when more of it can be converted, and is never edited by hand.
+
+**linkId** — The identifier of a Questionnaire item, unique within its Questionnaire. It is what identifies the answers to the item: they are found by their linkId, never by the question text, so rewording or translating a question keeps its answers. The question text is kept alongside, only so that the answers read well wherever they are shown.
+
+**Conversion report** — What loading a Questionnaire returns besides the Form: every construct of the Questionnaire that the Form does not reproduce exactly, each classified as a Presentation gap or a Meaning gap, and the ValueSets whose answers the host must supply. A ValueSet that the Questionnaire lists code by code becomes part of the Form; any other ValueSet is the host's to resolve, like any other list of options.
+
+**Presentation gap** — A Questionnaire construct that changes only how a question looks, such as a slider shown as a number field, a matrix table shown as groups of radio buttons, or a help popover shown as a label. The Questionnaire still loads; the gap is listed in the Conversion report.
+
+**Meaning gap** — A Questionnaire construct that changes what is asked or what is recorded: a condition, a calculation, a constraint, an answer list computed from other answers, an answer type the Form cannot hold. A Questionnaire with a Meaning gap is refused, unless the host asked for Lenient loading.
+
+**FHIRPath subset** — The FHIRPath expressions of a Questionnaire that loading turns into the Form's own formulas: looking up answers by linkId, testing whether an answer exists, comparisons, conditionals, boolean logic, arithmetic, sums and counts, ordinal weights, and the variables a Questionnaire declares. An expression outside the subset is a Meaning gap. The subset grows over time; a Questionnaire refused today may load later.
+
+**Launch context** — The records a Questionnaire expects to receive when it is opened: the patient, the encounter, the user, the location. The host supplies each one, in FHIR form, under the name the Questionnaire gives it; the Conversion report lists the ones it expects. A launch context the host does not supply reads as unknown data: the conditions and calculations that use it behave as if the information were missing.
+
+**Lenient loading** — An option of the host when loading a Questionnaire: Meaning gaps are dropped instead of refusing the Questionnaire, and listed in the Conversion report. For previews and authors who accept the loss.
+
 **Section** — Top-level grouping within a Form. Has a title, an ordered list of children (Fields, Groups, Subforms), optional description and keywords.
 
 **Group** — A recursive container of Fields, nested Groups, and Subforms. Has a title, layout hints (`span`, `borderless`), and optional computed properties. Groups can nest arbitrarily within a Section or within another Group.
 
-**Subform** — A Form embedded inside another Form by reference. Allows reusing form fragments (e.g., a shared demographic block) across multiple Forms.
+**Subform** — A Form embedded inside another Form by reference. Allows reusing form fragments (e.g., a shared demographic block) across multiple Forms. The user adds and removes instances of it, each holding its own answers; a minimum and a maximum number of instances may be set. A repeating group of a Questionnaire becomes a Subform.
 
 **Field** — A leaf question. Has a label, a type (Text, Number, Measure, Date, Time, DateTime, Dropdown, Radio, Checkbox, Token, ItemsList, Schema, Label, Button), optional validators, optional computed properties, and optional value schema (for Text fields).
+
+**Help** — Explanatory text attached to a Field, shown on demand from an (i) button next to the label: how to answer, what the question means. Behaves the same in every renderer and in read-only display. Translated like the label. Available to every Form, and what a Questionnaire's help items become.
+
+**Flyover** — A short text attached to a Field's label, shown while the pointer rests on the label or the Field has keyboard focus. On a device without hover, such as a phone, it is shown from an (i) button next to the label instead, the same button as the Help when the Field has both. Translated like the label. What a Questionnaire's flyover items become.
+
+**Prompt** — A hint shown inside a Field while it holds no answer, such as "e.g. 72 kg"; it disappears as soon as something is entered and is never stored. Not shown in read-only display. What a Questionnaire's prompt items become.
 
 **Schema** (clinical schema) — A Field whose answer is a freehand drawing over a Stencil: the clinician marks a lesion on a body outline, a face, a cervix. The answer is a vector drawing (strokes in the Stencil's own coordinates), never an image, so it looks the same at any size and stays small. A drawing with no strokes is no answer. Drawn with a pointer — mouse, finger or pen — and therefore the one answer that cannot be given from the keyboard.
 
@@ -91,6 +113,8 @@ Only terms meaningful to domain experts (clinicians, form authors, integrators) 
 ## Values
 
 **Partial date** — A date known only to the year or to the month. Stored as the year alone or padded with zeros (`2024` or `20240000`), or as year and month alone or padded (`202403` or `20240300`). A valid answer wherever a date is asked.
+
+**Answer type gap** — An answer type is converted from a Questionnaire when the Form records it correctly, even if entering it is less convenient (a unit typed rather than picked, but checked against the allowed units). When the Form cannot record it correctly — file attachments, references to other records, "an option or a typed value" — it is a Meaning gap until a dedicated feature exists.
 
 **Language fallback** — What a field displays when its stored value has no content in the form's language, e.g. a form filled in French reopened in Dutch. Set once on the form element (`languageFallback`): none (the default — the field looks empty), any language, or one named language. Content under the Wildcard language `'*'` is not a fallback: it matches every language and is always shown. It concerns text only: numbers, measures, dates, booleans and code selections read the same in every language and always fall back. It never changes what is written — an edit made in Dutch adds the Dutch content and keeps the French.
 

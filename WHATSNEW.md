@@ -4,6 +4,23 @@ This file summarises the user-facing features introduced in each version of `@ic
 
 ---
 
+## 3.11.1 (2026-12-10)
+
+### Partial dates
+
+A date known only to the year or to the month, stored as `2024` or `20240000`, `202403` or `20240300`, used to throw "Invalid time value" or show as 01/01/1970. It now shows with dashes for the unknown parts (`--/--/2024`, `--/03/2024`) in the date picker, the date and date-time fields and the value-date tooltip, and can be typed back in that form. Formulas see the first day of the period as a `Date`, and the dashed form as text. A short stored form is kept when the field is focused and left, instead of being re-saved padded.
+
+### Text fields keep their line breaks and closing spaces
+
+- A multi-line suggestion inserted into a text field showed its line breaks, but collapsed to a single line once the field lost focus. Its lines are now separated by hard line breaks, as Shift-Enter inserts; in a field that does not allow line breaks they are joined with a space, so the field looks the same before and after leaving it.
+- Spaces at the end of a paragraph followed by another one, and a line break closing a paragraph, were lost on save. They are now kept: the stored value closes such a paragraph with an invisible U+2060 character, removed again when it is read. Values without such whitespace are stored exactly as before, so existing values re-save unchanged.
+
+### Dependencies
+
+Dependabot security alerts fixed, and all prosemirror packages updated.
+
+---
+
 ## 3.11.0 (2026-11-21)
 
 ### The condensed renderer: a read-only review as text

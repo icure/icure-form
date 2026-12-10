@@ -1117,3 +1117,15 @@ Saving a value used to add or replace one language and keep the others, so a val
 ```
 
 For custom `FormValuesContainer` implementations, `setValue` takes a new optional last argument, `options?: SetValueOptions` (`{ clearOtherLanguages?: boolean }`), and `handleValueChangedProvider` passes it through. See [the renderer](https://github.com/icure/icure-form/blob/main/README.md#the-renderer).
+
+## [MISSING] 2.7.1 (2026-12-10)
+<!-- tag: 2.7.1 | target: 31d04f4de17d30f468564cc4092dc580b6b7b344 | prerelease: false -->
+
+### Text fields keep their line breaks and closing spaces
+
+- A multi-line suggestion inserted into a text field showed its line breaks, but collapsed to a single line once the field lost focus. Its lines are now separated by hard line breaks, as Shift-Enter inserts; in a field that does not allow line breaks they are joined with a space, so the field looks the same before and after leaving it.
+- Spaces at the end of a paragraph followed by another one, and a line break closing a paragraph, were lost on save. They are now kept: the stored value closes such a paragraph with an invisible U+2060 character, removed again when it is read. Values without such whitespace are stored exactly as before, so existing values re-save unchanged.
+
+### Dependencies
+
+Dependabot security alerts fixed, and all prosemirror packages updated.

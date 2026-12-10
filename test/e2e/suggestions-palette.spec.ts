@@ -328,6 +328,63 @@ test.describe('Suggestion palette / hierarchical provider', () => {
 	})
 })
 
+test.describe('Suggestion palette / multi-line insertion', () => {
+	// A multi-line keyword showed its line breaks until the field blurred, then came back on a single line: a bare `\n`
+	// stored in markdown is a soft break that reads back as a space. The Report field (index 3) is a text-document.
+	test('a multi-line keyword keeps its line breaks across a blur', async ({ page }) => {
+		await gotoHarness(page)
+		await initForm(page, 'multiline')
+		await typeText(page, 'proto', 3)
+		await press(page, 'Tab')
+		await press(page, 'Enter')
+		await page.waitForTimeout(300)
+		let p = await palette(page, 3)
+		expect(p.editorHtml.match(/<br/g)?.length).toBe(2)
+
+		const dropdown = (await page.evaluate(() => {
+			const r = ((window as any).__dropdownRoot()?.querySelector('#test') as HTMLElement | null)?.getBoundingClientRect()
+			return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null
+		})) as { x: number; y: number } | null
+		if (!dropdown) throw new Error('no dropdown to click')
+		await page.mouse.click(dropdown.x, dropdown.y)
+		await page.waitForTimeout(500)
+
+		p = await palette(page, 3)
+		expect(p.editorText).toContain('Line one')
+		expect(p.editorText).toContain('Line three')
+		expect(p.editorHtml.match(/<br/g)?.length).toBe(2)
+		expect(pageErrors).toEqual([])
+	})
+})
+
+test.describe('Text document / line-end whitespace', () => {
+	// Markdown trims whitespace closing a paragraph: trailing spaces before an Enter, and a Shift-Enter at the end of a
+	// paragraph, came back lost after a blur. The Report field (index 3) is a text-document.
+	test('trailing spaces and a closing line break survive a blur', async ({ page }) => {
+		await gotoHarness(page)
+		await initForm(page, 'flat')
+		await page.evaluate(() => (window as any).__focusEditor(3))
+		await page.keyboard.type('abc  ')
+		await press(page, 'Enter')
+		await page.keyboard.type('def')
+		await press(page, 'Shift+Enter')
+		const before = (await palette(page, 3)).editorHtml
+
+		const dropdown = (await page.evaluate(() => {
+			const r = ((window as any).__dropdownRoot()?.querySelector('#test') as HTMLElement | null)?.getBoundingClientRect()
+			return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null
+		})) as { x: number; y: number } | null
+		if (!dropdown) throw new Error('no dropdown to click')
+		await page.mouse.click(dropdown.x, dropdown.y)
+		await page.waitForTimeout(500)
+
+		const after = (await palette(page, 3)).editorHtml
+		expect(after).toContain('<p>abc  </p>')
+		expect(after).toBe(before)
+		expect(pageErrors).toEqual([])
+	})
+})
+
 test.describe('Suggestion palette / sizing', () => {
 	type Geometry = {
 		palette: { left: number; width: number; height: number }

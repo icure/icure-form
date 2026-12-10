@@ -32,12 +32,12 @@ import { generateLabels } from '../common/utils'
 import baseCss from '../common/styles/style.scss'
 
 import { extractSingleValue, extractValues } from '../icure-form/fields/utils'
-import { preprocessEmptyNodes, SpacePreservingMarkdownParser } from '../../utils/markdown'
+import { markLineEndWhitespace, preprocessEmptyNodes, SpacePreservingMarkdownParser } from '../../utils/markdown'
 import { measureOnFocusHandler, measureTransactionMapper } from './schema/measure-schema'
 import { anyDateToDate } from '../../utils/dates'
 import { icureFormLogging } from '../../index'
 import { resetPicto } from '../common/styles/paths'
-import { codesFromLinks, serializeInlineMarkdown } from './serialization'
+import { codesFromLinks, insertionFragment, serializeInlineMarkdown } from './serialization'
 
 // Defaults for the code/link presentation providers. Hosts rarely set them, and the form renderer binds
 // `fg.options?.xxxProvider` — i.e. `undefined` — onto the property, which replaces the initialiser. The schema spec
@@ -423,7 +423,7 @@ export class IcureTextField extends Field {
 				// Linked text when a links provider yields a link and the schema has the mark; the plain text otherwise.
 				const link = this.linksProvider ? await this.linksProvider(sug) : undefined
 				const marks = link && pms.marks['link'] ? [pms.mark('link', link)] : []
-				return cmp.view.state.tr.replaceWith(from, to, pms.text(insertion, marks))
+				return cmp.view.state.tr.replaceWith(from, to, insertionFragment(pms, insertion, marks))
 			}
 
 			const headingsKeymap = keymap(
@@ -833,7 +833,7 @@ export class IcureTextField extends Field {
 
 	private makeSerializer(schemaName: string, pms: Schema) {
 		if (schemaName === 'text-document') {
-			return { serialize: (content: ProsemirrorNode) => defaultMarkdownSerializer.serialize(preprocessEmptyNodes(content, pms)) }
+			return { serialize: (content: ProsemirrorNode) => defaultMarkdownSerializer.serialize(markLineEndWhitespace(preprocessEmptyNodes(content, pms), pms)) }
 		}
 		// Paragraph-topped schemas that carry marks: store them as inline markdown, which is what the parser reads back.
 		// Plain textBetween dropped styling and links at every save, so an inserted suggestion lost its link on blur.
